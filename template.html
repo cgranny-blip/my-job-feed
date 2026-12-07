@@ -13,7 +13,7 @@
   .meta { color: #64748b; font-size: 0.9rem; }
   .sync-btn { background: #fff; border: 1px solid #cbd5e1; color: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
   .sync-btn:hover { background: #f1f5f9; }
-  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 150px 155px 145px 175px; gap: 10px; margin-bottom: 16px; }
+  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 165px 155px 145px 175px; gap: 10px; margin-bottom: 16px; }
   input[type="text"], select { padding: 10px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
   .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .pill { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; color: #334155; font-weight: 500; }
@@ -22,7 +22,7 @@
   .pill.new-pill.active, .pill.new-pill:hover { background: #16a34a; color: #fff; }
   .card { background: #fff; padding: 18px 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 12px; border-left: 4px solid #2563eb; transition: opacity 0.15s ease; }
   .card.is-new { border-left-color: #16a34a; }
-  .card.is-applied { opacity: 0.62; border-left-color: #94a3b8; background: #f8fafc; }
+  .card.is-reviewed { opacity: 0.62; border-left-color: #94a3b8; background: #f8fafc; }
   .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .job-title { font-size: 1.08rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
@@ -30,9 +30,9 @@
   .new-badge { background: #16a34a; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
   .right-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
   .badge { background: #eff6ff; color: #1e40af; padding: 3px 9px; border-radius: 5px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
-  .applied-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: #475569; cursor: pointer; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; border: 1px solid #cbd5e1; user-select: none; }
-  .applied-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
-  .applied-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .reviewed-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: #475569; cursor: pointer; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; border: 1px solid #cbd5e1; user-select: none; }
+  .reviewed-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+  .reviewed-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
   .sub { margin-top: 6px; font-size: 0.9rem; color: #475569; }
   .desc { margin-top: 10px; font-size: 0.88rem; color: #64748b; line-height: 1.45; }
   @media (max-width: 1050px) { .controls { grid-template-columns: 1fr 1fr; } }
@@ -44,9 +44,9 @@
   <header>
     <h1>VC / PE &amp; Executive Operations Feed</h1>
     <div class="meta-wrap">
-      <div class="meta">Updated: __UPDATED_AT__ &bull; Showing <span id="count">0</span> of __TOTAL_JOBS__ roles (<span id="appliedCount">0</span> applied)</div>
-      <button class="sync-btn" onclick="exportApplied()">Backup Applied</button>
-      <button class="sync-btn" onclick="importApplied()">Restore</button>
+      <div class="meta">Updated: __UPDATED_AT__ &bull; Showing <span id="count">0</span> of __TOTAL_JOBS__ roles (<span id="reviewedCount">0</span> reviewed)</div>
+      <button class="sync-btn" onclick="exportReviewed()">Backup Reviewed</button>
+      <button class="sync-btn" onclick="importReviewed()">Restore</button>
     </div>
   </header>
 
@@ -54,9 +54,9 @@
     <input type="text" id="titleFilter" placeholder="Filter by Title (e.g. Marketing, Chief of Staff)...">
     <input type="text" id="descFilter" placeholder="Search keyword (company, Salesforce, description)...">
     <select id="statusFilter">
-      <option value="unapplied" selected>Unapplied Only</option>
+      <option value="unreviewed" selected>Unreviewed Only</option>
       <option value="all">All Roles</option>
-      <option value="applied">Applied Only</option>
+      <option value="reviewed">Reviewed Only</option>
     </select>
     <select id="sourceFilter">
       <option value="all">All Boards (__SOURCE_COUNT__)</option>
@@ -92,31 +92,31 @@ const JOBS = __JOBS_JSON__;
 const STORAGE_KEY = "carly_applied_jobs_v1";
 let onlyNewMode = false;
 
-function getAppliedSet() {
+function getReviewedSet() {
   try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
   catch (e) { return new Set(); }
 }
 
-function toggleApplied(url) {
-  const applied = getAppliedSet();
-  applied.has(url) ? applied.delete(url) : applied.add(url);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...applied]));
+function toggleReviewed(url) {
+  const reviewed = getReviewedSet();
+  reviewed.has(url) ? reviewed.delete(url) : reviewed.add(url);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...reviewed]));
   render();
 }
 
-function exportApplied() {
+function exportReviewed() {
   prompt("Copy this backup code to paste on another browser/device:", localStorage.getItem(STORAGE_KEY) || "[]");
 }
 
-function importApplied() {
-  const raw = prompt("Paste your applied jobs backup code:");
+function importReviewed() {
+  const raw = prompt("Paste your reviewed jobs backup code:");
   if (!raw) return;
   try {
     const arr = JSON.parse(raw);
     if (Array.isArray(arr)) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
       render();
-      alert("Restored " + arr.length + " applied roles.");
+      alert("Restored " + arr.length + " reviewed roles.");
     }
   } catch (e) { alert("Invalid backup format."); }
 }
@@ -140,14 +140,14 @@ function render() {
   const srcMode = document.getElementById('sourceFilter').value;
   const locMode = document.getElementById('locFilter').value;
   const sortMode = document.getElementById('sortFilter').value;
-  const appliedSet = getAppliedSet();
+  const reviewedSet = getReviewedSet();
 
-  document.getElementById('appliedCount').textContent = appliedSet.size;
+  document.getElementById('reviewedCount').textContent = reviewedSet.size;
 
   const filtered = JOBS.filter(job => {
-    const isApplied = appliedSet.has(job.url);
-    if (statusMode === 'unapplied' && isApplied) return false;
-    if (statusMode === 'applied' && !isApplied) return false;
+    const isReviewed = reviewedSet.has(job.url);
+    if (statusMode === 'unreviewed' && isReviewed) return false;
+    if (statusMode === 'reviewed' && !isReviewed) return false;
     if (onlyNewMode && !job.is_new) return false;
     if (tQuery && !job.title.toLowerCase().includes(tQuery)) return false;
     if (dQuery && !(job.description + ' ' + job.title + ' ' + job.company + ' ' + job.location).toLowerCase().includes(dQuery)) return false;
@@ -176,8 +176,8 @@ function render() {
   }
 
   container.innerHTML = filtered.map(j => {
-    const isApplied = appliedSet.has(j.url);
-    const cardClass = `card ${j.is_new ? 'is-new' : ''} ${isApplied ? 'is-applied' : ''}`;
+    const isReviewed = reviewedSet.has(j.url);
+    const cardClass = `card ${j.is_new ? 'is-new' : ''} ${isReviewed ? 'is-reviewed' : ''}`;
     const encodedUrl = encodeURIComponent(j.url);
     const dateLabel = j.posted_date ? `Posted: ${j.posted_date}` : `First seen: ${j.first_seen}`;
     return `
@@ -188,9 +188,9 @@ function render() {
             <a class="job-title" href="${escapeAttr(j.url)}" target="_blank" rel="noopener">${j.title}</a>
           </div>
           <div class="right-controls">
-            <label class="applied-label ${isApplied ? 'checked' : ''}">
-              <input type="checkbox" ${isApplied ? 'checked' : ''} onchange="toggleApplied(decodeURIComponent('${encodedUrl}'))">
-              Applied
+            <label class="reviewed-label ${isReviewed ? 'checked' : ''}">
+              <input type="checkbox" ${isReviewed ? 'checked' : ''} onchange="toggleReviewed(decodeURIComponent('${encodedUrl}'))">
+              Reviewed
             </label>
             <span class="badge">${j.source}</span>
           </div>
