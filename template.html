@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Executive &amp; Operations Job Feed</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1e293b; margin: 0; padding: 24px; }
+  .container { max-width: 1180px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 1.6rem; color: #0f172a; }
+  .meta-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .meta { color: #64748b; font-size: 0.9rem; }
+  .sync-btn { background: #fff; border: 1px solid #cbd5e1; color: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
+  .sync-btn:hover { background: #f1f5f9; }
+  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 150px 155px 145px 175px; gap: 10px; margin-bottom: 16px; }
+  input[type="text"], select { padding: 10px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .pill { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; color: #334155; font-weight: 500; }
+  .pill.active, .pill:hover { background: #0f172a; color: #fff; }
+  .pill.new-pill { background: #dcfce7; color: #166534; }
+  .pill.new-pill.active, .pill.new-pill:hover { background: #16a34a; color: #fff; }
+  .card { background: #fff; padding: 18px 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 12px; border-left: 4px solid #2563eb; transition: opacity 0.15s ease; }
+  .card.is-new { border-left-color: #16a34a; }
+  .card.is-applied { opacity: 0.62; border-left-color: #94a3b8; background: #f8fafc; }
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .job-title { font-size: 1.08rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
+  .job-title:hover { text-decoration: underline; }
+  .new-badge { background: #16a34a; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+  .right-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .badge { background: #eff6ff; color: #1e40af; padding: 3px 9px; border-radius: 5px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+  .applied-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: #475569; cursor: pointer; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; border: 1px solid #cbd5e1; user-select: none; }
+  .applied-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+  .applied-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .sub { margin-top: 6px; font-size: 0.9rem; color: #475569; }
+  .desc { margin-top: 10px; font-size: 0.88rem; color: #64748b; line-height: 1.45; }
+  @media (max-width: 1050px) { .controls { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>VC / PE &amp; Executive Operations Feed</h1>
+    <div class="meta-wrap">
+      <div class="meta">Updated: __UPDATED_AT__ &bull; Showing <span id="count">0</span> of __TOTAL_JOBS__ roles (<span id="appliedCount">0</span> applied)</div>
+      <button class="sync-btn" onclick="exportApplied()">Backup Applied</button>
+      <button class="sync-btn" onclick="importApplied()">Restore</button>
+    </div>
+  </header>
+
+  <div class="controls">
+    <input type="text" id="titleFilter" placeholder="Filter by Title (e.g. Marketing, Chief of Staff)...">
+    <input type="text" id="descFilter" placeholder="Search keyword (company, Salesforce, description)...">
+    <select id="statusFilter">
+      <option value="unapplied" selected>Unapplied Only</option>
+      <option value="all">All Roles</option>
+      <option value="applied">Applied Only</option>
+    </select>
+    <select id="sourceFilter">
+      <option value="all">All Boards (__SOURCE_COUNT__)</option>
+      __SOURCE_OPTIONS__
+    </select>
+    <select id="locFilter">
+      <option value="all" selected>All Locations</option>
+      <option value="remote">Remote Tagged</option>
+    </select>
+    <select id="sortFilter">
+      <option value="posted_desc" selected>Sort: Newest Posted</option>
+      <option value="seen_desc">Sort: First Seen</option>
+      <option value="company_asc">Sort: Company (A-Z)</option>
+    </select>
+  </div>
+
+  <div class="pills">
+    <button class="pill active" onclick="quickFilter('', false, this)">All Matched</button>
+    <button class="pill new-pill" onclick="quickFilter('', true, this)">New Today (__NEW_COUNT__)</button>
+    <button class="pill" onclick="quickFilter('Marketing', false, this)">Marketing Ops</button>
+    <button class="pill" onclick="quickFilter('Chief of Staff', false, this)">Chief of Staff</button>
+    <button class="pill" onclick="quickFilter('GTM', false, this)">GTM / RevOps</button>
+    <button class="pill" onclick="quickFilter('Enablement', false, this)">Enablement</button>
+    <button class="pill" onclick="quickFilter('Business Operations', false, this)">BizOps</button>
+    <button class="pill" onclick="quickFilter('Director', false, this)">Director+</button>
+  </div>
+
+  <div id="results"></div>
+</div>
+
+<script>
+const JOBS = __JOBS_JSON__;
+const STORAGE_KEY = "carly_applied_jobs_v1";
+let onlyNewMode = false;
+
+function getAppliedSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
+  catch (e) { return new Set(); }
+}
+
+function toggleApplied(url) {
+  const applied = getAppliedSet();
+  applied.has(url) ? applied.delete(url) : applied.add(url);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...applied]));
+  render();
+}
+
+function exportApplied() {
+  prompt("Copy this backup code to paste on another browser/device:", localStorage.getItem(STORAGE_KEY) || "[]");
+}
+
+function importApplied() {
+  const raw = prompt("Paste your applied jobs backup code:");
+  if (!raw) return;
+  try {
+    const arr = JSON.parse(raw);
+    if (Array.isArray(arr)) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+      render();
+      alert("Restored " + arr.length + " applied roles.");
+    }
+  } catch (e) { alert("Invalid backup format."); }
+}
+
+function quickFilter(term, isNewOnly, btn) {
+  document.getElementById('titleFilter').value = term;
+  onlyNewMode = isNewOnly;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function escapeAttr(str) {
+  return str.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function render() {
+  const tQuery = document.getElementById('titleFilter').value.toLowerCase().trim();
+  const dQuery = document.getElementById('descFilter').value.toLowerCase().trim();
+  const statusMode = document.getElementById('statusFilter').value;
+  const srcMode = document.getElementById('sourceFilter').value;
+  const locMode = document.getElementById('locFilter').value;
+  const sortMode = document.getElementById('sortFilter').value;
+  const appliedSet = getAppliedSet();
+
+  document.getElementById('appliedCount').textContent = appliedSet.size;
+
+  const filtered = JOBS.filter(job => {
+    const isApplied = appliedSet.has(job.url);
+    if (statusMode === 'unapplied' && isApplied) return false;
+    if (statusMode === 'applied' && !isApplied) return false;
+    if (onlyNewMode && !job.is_new) return false;
+    if (tQuery && !job.title.toLowerCase().includes(tQuery)) return false;
+    if (dQuery && !(job.description + ' ' + job.title + ' ' + job.company + ' ' + job.location).toLowerCase().includes(dQuery)) return false;
+    if (srcMode !== 'all' && job.source !== srcMode) return false;
+    if (locMode !== 'all' && !job.location.toLowerCase().includes('remote')) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (sortMode === 'posted_desc') {
+      const da = a.posted_date || a.first_seen || '0000-00-00';
+      const db = b.posted_date || b.first_seen || '0000-00-00';
+      return db !== da ? db.localeCompare(da) : a.company.localeCompare(b.company);
+    } else if (sortMode === 'seen_desc') {
+      return b.first_seen !== a.first_seen ? b.first_seen.localeCompare(a.first_seen) : a.company.localeCompare(b.company);
+    }
+    return a.company.localeCompare(b.company);
+  });
+
+  document.getElementById('count').textContent = filtered.length;
+  const container = document.getElementById('results');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="card">No matching roles found for this filter combination.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(j => {
+    const isApplied = appliedSet.has(j.url);
+    const cardClass = `card ${j.is_new ? 'is-new' : ''} ${isApplied ? 'is-applied' : ''}`;
+    const encodedUrl = encodeURIComponent(j.url);
+    const dateLabel = j.posted_date ? `Posted: ${j.posted_date}` : `First seen: ${j.first_seen}`;
+    return `
+      <div class="${cardClass}">
+        <div class="card-top">
+          <div class="title-wrap">
+            ${j.is_new ? '<span class="new-badge">New</span>' : ''}
+            <a class="job-title" href="${escapeAttr(j.url)}" target="_blank" rel="noopener">${j.title}</a>
+          </div>
+          <div class="right-controls">
+            <label class="applied-label ${isApplied ? 'checked' : ''}">
+              <input type="checkbox" ${isApplied ? 'checked' : ''} onchange="toggleApplied(decodeURIComponent('${encodedUrl}'))">
+              Applied
+            </label>
+            <span class="badge">${j.source}</span>
+          </div>
+        </div>
+        <div class="sub"><strong>${j.company}</strong> &bull; ${j.location} &bull; ${dateLabel}</div>
+        <div class="desc">${j.description.slice(0, 260)}${j.description.length > 260 ? '...' : ''}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+['titleFilter', 'descFilter'].forEach(id => document.getElementById(id).addEventListener('input', render));
+['statusFilter', 'sourceFilter', 'locFilter', 'sortFilter'].forEach(id => document.getElementById(id).addEventListener('change', render));
+render();
+</script>
+</body>
+</html>
