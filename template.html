@@ -13,14 +13,14 @@
   .meta { color: #64748b; font-size: 0.9rem; }
   .sync-btn { background: #fff; border: 1px solid #cbd5e1; color: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
   .sync-btn:hover { background: #f1f5f9; }
-  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 165px 155px 145px 175px; gap: 10px; margin-bottom: 16px; }
+  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 165px 160px 175px 175px; gap: 10px; margin-bottom: 16px; }
   input[type="text"], select { padding: 10px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
   .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
   .pill { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; color: #334155; font-weight: 500; }
   .pill.active, .pill:hover { background: #0f172a; color: #fff; }
   .pill.new-pill { background: #dcfce7; color: #166534; }
   .pill.new-pill.active, .pill.new-pill:hover { background: #16a34a; color: #fff; }
-  .card { background: #fff; padding: 18px 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 12px; border-left: 4px solid #2563eb; transition: opacity 0.15s ease; }
+  .card { background: #fff; padding: 16px 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 10px; border-left: 4px solid #2563eb; transition: opacity 0.15s ease; }
   .card.is-new { border-left-color: #16a34a; }
   .card.is-reviewed { opacity: 0.62; border-left-color: #94a3b8; background: #f8fafc; }
   .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
@@ -36,7 +36,6 @@
   .reviewed-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
   .reviewed-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
   .sub { margin-top: 6px; font-size: 0.9rem; color: #475569; }
-  .desc { margin-top: 10px; font-size: 0.88rem; color: #64748b; line-height: 1.45; }
   @media (max-width: 1050px) { .controls { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
 </style>
@@ -54,7 +53,7 @@
 
   <div class="controls">
     <input type="text" id="titleFilter" placeholder="Filter by Title (e.g. Marketing, Chief of Staff)...">
-    <input type="text" id="descFilter" placeholder="Search keyword (company, Salesforce, description)...">
+    <input type="text" id="descFilter" placeholder="Search company or location...">
     <select id="statusFilter">
       <option value="unreviewed" selected>Unreviewed Only</option>
       <option value="all">All Roles</option>
@@ -65,8 +64,9 @@
       __SOURCE_OPTIONS__
     </select>
     <select id="locFilter">
-      <option value="all" selected>All Locations</option>
-      <option value="remote">Remote Tagged</option>
+      <option value="remote_or_unlisted" selected>Remote + Unlisted</option>
+      <option value="remote_only">Strict Remote Only</option>
+      <option value="all">All Locations</option>
     </select>
     <select id="sortFilter">
       <option value="posted_desc" selected>Sort: Newest Posted</option>
@@ -99,8 +99,7 @@ function buildIntakeUrl(job) {
   const company = encodeURIComponent(job.company || "");
   const title = encodeURIComponent(job.title || "");
   const url = encodeURIComponent(job.url || "");
-  const desc = encodeURIComponent((job.description || "").slice(0, 1200));
-  return `${FORM_BASE}&entry.1285856423=${company}&entry.1335979947=${title}&entry.497518012=${url}&entry.1358928072=${desc}`;
+  return `${FORM_BASE}&entry.1285856423=${company}&entry.1335979947=${title}&entry.497518012=${url}`;
 }
 
 function getReviewedSet() {
@@ -161,9 +160,17 @@ function render() {
     if (statusMode === 'reviewed' && !isReviewed) return false;
     if (onlyNewMode && !job.is_new) return false;
     if (tQuery && !job.title.toLowerCase().includes(tQuery)) return false;
-    if (dQuery && !(job.description + ' ' + job.title + ' ' + job.company + ' ' + job.location).toLowerCase().includes(dQuery)) return false;
+    if (dQuery && !(job.title + ' ' + job.company + ' ' + job.location + ' ' + job.source).toLowerCase().includes(dQuery)) return false;
     if (srcMode !== 'all' && job.source !== srcMode) return false;
-    if (locMode !== 'all' && !job.location.toLowerCase().includes('remote')) return false;
+
+    const locLower = (job.location || '').toLowerCase();
+    if (locMode === 'remote_only') {
+      if (!locLower.includes('remote') && !job.title.toLowerCase().includes('remote')) return false;
+    } else if (locMode === 'remote_or_unlisted') {
+      const isUnlisted = locLower.includes('check listing') || locLower.includes('not listed');
+      const isRemote = locLower.includes('remote') || job.title.toLowerCase().includes('remote');
+      if (!isRemote && !isUnlisted) return false;
+    }
     return true;
   });
 
@@ -209,7 +216,6 @@ function render() {
           </div>
         </div>
         <div class="sub"><strong>${j.company}</strong> &bull; ${j.location} &bull; ${dateLabel}</div>
-        <div class="desc">${j.description.slice(0, 260)}${j.description.length > 260 ? '...' : ''}</div>
       </div>
     `;
   }).join('');
