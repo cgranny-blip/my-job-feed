@@ -233,6 +233,15 @@ if __name__ == "__main__":
     all_jobs.extend(scrape_html_board("Chief of Staff Network", "https://www.chiefofstaff.network/jobs", "https://www.chiefofstaff.network"))
     all_jobs.extend(scrape_html_board("Chief of Staff Job", "https://www.chiefofstaffjob.com/", "https://www.chiefofstaffjob.com"))
 
+    if os.path.exists("browser_jobs.json"):
+        try:
+            with open("browser_jobs.json", "r", encoding="utf-8") as bf:
+                browser_items = json.load(bf)
+                print(f"Merged {len(browser_items)} browser-scraped jobs.")
+                all_jobs.extend(browser_items)
+        except Exception as e:
+            print(f"Browser jobs merge warning: {e}")
+
     seen_urls = set()
     unique_jobs = []
     for job in all_jobs:
