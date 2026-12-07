@@ -3,6 +3,7 @@ import os
 import re
 import html
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import urllib.request
 import urllib.parse
 
@@ -222,6 +223,7 @@ def scrape_html_board(name, url, base_domain):
 if __name__ == "__main__":
     seen_history = load_seen_jobs()
     now_utc = datetime.utcnow()
+    now_central = datetime.now(ZoneInfo("America/Chicago"))
     cutoff_dt = now_utc - timedelta(hours=48)
 
     all_jobs = []
@@ -266,7 +268,7 @@ if __name__ == "__main__":
 
     page_html = (
         page_html
-        .replace("__UPDATED_AT__", now_utc.strftime("%Y-%m-%d %H:%M UTC"))
+        .replace("__UPDATED_AT__", now_central.strftime("%Y-%m-%d %I:%M %p %Z"))
         .replace("__TOTAL_JOBS__", str(len(unique_jobs)))
         .replace("__SOURCE_COUNT__", str(len(sources)))
         .replace("__SOURCE_OPTIONS__", source_options)
