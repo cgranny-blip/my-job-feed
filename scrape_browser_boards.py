@@ -15,6 +15,7 @@ BROWSER_BOARDS = [
     {"name": "Bessemer (BVP)", "url": "https://jobs.bvp.com/jobs"},
     {"name": "Lightspeed (LSVP)", "url": "https://jobs.lsvp.com/jobs"},
     {"name": "Vista Equity Portfolio", "url": "https://jobs.vistaequitypartners.com/jobs"},
+    {"name": "Greylock Partners", "url": "https://jobs.greylock.com/jobs"},
 ]
 
 
@@ -38,7 +39,6 @@ def run():
                 page.goto(board["url"], wait_until="networkidle", timeout=35000)
                 page.wait_for_timeout(3000)
 
-                # Scroll down twice to trigger lazy-loaded job rows
                 for _ in range(2):
                     page.mouse.wheel(0, 2500)
                     page.wait_for_timeout(1200)
