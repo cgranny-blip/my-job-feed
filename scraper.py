@@ -24,12 +24,9 @@ GETRO_BOARDS = [
     {"name": "Francisco Partners", "url": "https://careers.franciscopartners.com/jobs"},
     {"name": "Vista Equity Portfolio", "url": "https://jobs.vistaequitypartners.com/jobs"},
     {"name": "Accel", "url": "https://jobs.accel.com/jobs"},
-    {"name": "Greylock", "url": "https://jobs.greylock.com/jobs"},
-    {"name": "Kleiner Perkins", "url": "https://jobs.kleinerperkins.com/jobs"},
-    {"name": "Index Ventures", "url": "https://jobs.indexventures.com/jobs"},
-    {"name": "NEA", "url": "https://careers.nea.com/jobs"},
-    {"name": "Norwest Venture Partners", "url": "https://jobs.nvp.com/jobs"},
-    {"name": "Bain Capital Ventures", "url": "https://jobs.baincapitalventures.com/jobs"},
+    {"name": "Khosla Ventures", "url": "https://jobs.khoslaventures.com/jobs"},
+    {"name": "Craft Ventures", "url": "https://jobs.craftventures.com/jobs"},
+    {"name": "Jobs in VC", "url": "https://jobsinvc.getro.com/jobs"},
 ]
 
 SEEN_FILE = "seen_jobs.json"
