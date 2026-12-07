@@ -28,8 +28,10 @@
   .job-title { font-size: 1.08rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
   .job-title:hover { text-decoration: underline; }
   .new-badge { background: #16a34a; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .right-controls { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .right-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
   .badge { background: #eff6ff; color: #1e40af; padding: 3px 9px; border-radius: 5px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+  .intake-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 0.83rem; font-weight: 600; color: #166534; background: #dcfce7; padding: 4px 10px; border-radius: 6px; border: 1px solid #86efac; text-decoration: none; white-space: nowrap; }
+  .intake-btn:hover { background: #bbf7d0; }
   .reviewed-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: #475569; cursor: pointer; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; border: 1px solid #cbd5e1; user-select: none; }
   .reviewed-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
   .reviewed-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
@@ -90,7 +92,16 @@
 <script>
 const JOBS = __JOBS_JSON__;
 const STORAGE_KEY = "carly_applied_jobs_v1";
+const FORM_BASE = "https://docs.google.com/forms/d/e/1FAIpQLSflMmNbbTaszETFh8SfoOvSF8AZ4-PJ3avKGiPM3w87hnB-ZQ/viewform?usp=pp_url";
 let onlyNewMode = false;
+
+function buildIntakeUrl(job) {
+  const company = encodeURIComponent(job.company || "");
+  const title = encodeURIComponent(job.title || "");
+  const url = encodeURIComponent(job.url || "");
+  const desc = encodeURIComponent((job.description || "").slice(0, 1200));
+  return `${FORM_BASE}&entry.1285856423=${company}&entry.1335979947=${title}&entry.497518012=${url}&entry.1358928072=${desc}`;
+}
 
 function getReviewedSet() {
   try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
@@ -179,6 +190,7 @@ function render() {
     const isReviewed = reviewedSet.has(j.url);
     const cardClass = `card ${j.is_new ? 'is-new' : ''} ${isReviewed ? 'is-reviewed' : ''}`;
     const encodedUrl = encodeURIComponent(j.url);
+    const intakeUrl = buildIntakeUrl(j);
     const dateLabel = j.posted_date ? `Posted: ${j.posted_date}` : `First seen: ${j.first_seen}`;
     return `
       <div class="${cardClass}">
@@ -188,6 +200,7 @@ function render() {
             <a class="job-title" href="${escapeAttr(j.url)}" target="_blank" rel="noopener">${j.title}</a>
           </div>
           <div class="right-controls">
+            <a class="intake-btn" href="${escapeAttr(intakeUrl)}" target="_blank" rel="noopener" title="Send role details to your Google Form">+ Intake</a>
             <label class="reviewed-label ${isReviewed ? 'checked' : ''}">
               <input type="checkbox" ${isReviewed ? 'checked' : ''} onchange="toggleReviewed(decodeURIComponent('${encodedUrl}'))">
               Reviewed
