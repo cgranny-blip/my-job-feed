@@ -2,8 +2,9 @@ name: Daily Job Scraper
 
 on:
   schedule:
-    - cron: '0 12 * * *' # Runs daily at 7:00 AM Central Time (12:00 UTC)
-  workflow_dispatch:      # Lets you click a "Run now" button anytime
+    - cron: '0 12 * * *'   # 7:00 AM Central (12:00 UTC)
+    - cron: '30 22 * * *'  # 4:30 PM Central (22:30 UTC)
+  workflow_dispatch:       # Lets you click a "Run now" button anytime
 
 permissions:
   contents: write
