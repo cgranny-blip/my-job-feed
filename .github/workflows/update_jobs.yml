@@ -1,10 +1,10 @@
-name: Daily Job Scraper
+name: Update Job Feed
 
 on:
   schedule:
-    - cron: '0 12 * * *'   # 7:00 AM Central (12:00 UTC)
-    - cron: '30 22 * * *'  # 4:30 PM Central (22:30 UTC)
-  workflow_dispatch:       # Lets you click a "Run now" button anytime
+    - cron: '0 13 * * *' # 7:00 AM Central Time (CST)
+    - cron: '0 22 * * *' # 4:00 PM Central Time (CST)
+  workflow_dispatch:      # Keeps your manual "Run workflow" button working
 
 permissions:
   contents: write
@@ -12,26 +12,27 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install Playwright
-        continue-on-error: true
+
+      - name: Install dependencies
         run: |
-          pip install playwright
-          playwright install chromium
-      - name: Run Browser Board Scraper
-        continue-on-error: true
-        run: python scrape_browser_boards.py
-      - name: Run Core Scraper & Build Feed
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4
+
+      - name: Run job scraper
         run: python scraper.py
-      - name: Publish Updated Page
+
+      - name: Commit and push updated feed
         run: |
-          git config user.name "JobBot"
-          git config user.email "bot@users.noreply.github.com"
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
           git add index.html seen_jobs.json
-          git commit -m "Update daily job feed" || exit 0
-          git push
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update job feed" && git push)
