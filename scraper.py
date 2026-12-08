@@ -11,8 +11,10 @@ TITLE_KEYWORDS = [
     "marketing operations", "marketing ops", "gtm operations", "gtm ops",
     "revenue operations", "revops", "sales operations", "sales ops",
     "chief of staff", "business operations", "bizops", "enablement",
-    "marketing systems", "marketing technology", "martech", "go-to-market",
-    "go to market", "commercial operations", "growth operations"
+    "sales enablement", "revenue enablement", "marketing systems",
+    "marketing technology", "martech", "go-to-market", "go to market",
+    "commercial operations", "growth operations",
+    "strategy & operations", "strategy and operations"
 ]
 
 GETRO_BOARDS = [
@@ -30,6 +32,14 @@ GETRO_BOARDS = [
     {"name": "Jobs in VC", "url": "https://jobsinvc.getro.com/jobs"},
     {"name": "Greylock Partners", "url": "https://jobs.greylock.com/jobs"},
     {"name": "Menlo Ventures", "url": "https://jobs.menloventures.com/jobs"},
+    {"name": "Sapphire Ventures", "url": "https://jobs.sapphireventures.com/jobs"},
+    {"name": "Summit Partners", "url": "https://jobs.summitpartners.com/jobs"},
+    {"name": "Bain Capital Ventures", "url": "https://jobs.baincapitalventures.com/jobs"},
+    {"name": "Norwest Venture Partners", "url": "https://careers.norwest.com/jobs"},
+    {"name": "Kleiner Perkins", "url": "https://jobs.kleinerperkins.com/jobs"},
+    {"name": "GV (Google Ventures)", "url": "https://jobs.gv.com/jobs"},
+    {"name": "NEA", "url": "https://careers.nea.com/jobs"},
+    {"name": "Madrona Venture Group", "url": "https://jobs.madrona.com/jobs"},
 ]
 
 SEEN_FILE = "seen_jobs.json"
