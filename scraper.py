@@ -123,4 +123,170 @@ def query_getro_v2_api(network_id, board_name, base_url):
                         "description": desc[:2500] if desc else f"{title} at {company}"
                     })
         except Exception as e:
-            print(f"Get
+            print(f"Getro API v2 skip ({board_name}): {e}")
+    return collected
+
+
+def extract_next_data_jobs(page_html, board_name, base_url):
+    collected = []
+    match = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', page_html, re.S)
+    if not match:
+        return collected
+    data = json.loads(match.group(1))
+
+    def walk(node):
+        if isinstance(node, dict):
+            title = node.get("title") or node.get("name")
+            if isinstance(title, str) and matches_role(title) and any(k in node for k in ("slug", "url", "locations", "organization", "company", "remote")):
+                org = node.get("organization") or node.get("company") or {}
+                company = org.get("name", "Portfolio Company") if isinstance(org, dict) else str(org)
+                locs = node.get("locations") or []
+                loc_str = ", ".join([l.get("name", str(l)) if isinstance(l, dict) else str(l) for l in locs]) if isinstance(locs, list) else str(locs)
+                if node.get("remote") and "remote" not in loc_str.lower():
+                    loc_str = f"Remote ({loc_str})" if loc_str else "Remote"
+                raw_url = node.get("url") or ""
+                if not raw_url and node.get("slug"):
+                    org_slug = org.get("slug", "") if isinstance(org, dict) else ""
+                    raw_url = f"{base_url}/companies/{org_slug}/jobs/{node['slug']}" if org_slug else f"{base_url}/{node['slug']}"
+                elif raw_url.startswith("/"):
+                    parsed = urllib.parse.urlparse(base_url)
+                    raw_url = f"{parsed.scheme}://{parsed.netloc}{raw_url}"
+                posted_date = parse_date_string(node.get("created_at") or node.get("createdAt") or node.get("published_at") or node.get("posted_at"))
+                desc = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(node.get("description") or node.get("snippet") or ""))).strip()
+                if raw_url:
+                    collected.append({
+                        "title": title.strip(),
+                        "company": company.strip() or "Portfolio Company",
+                        "location": loc_str or "Location not listed",
+                        "source": board_name,
+                        "url": raw_url,
+                        "posted_date": posted_date,
+                        "description": desc[:2500] if desc else f"{title} at {company}"
+                    })
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(data)
+    return collected
+
+
+def scrape_getro_boards():
+    all_found = []
+    qps = [
+        "",
+        "?q=Marketing+Operations",
+        "?q=Chief+of+Staff",
+        "?q=GTM+Operations",
+        "?q=Revenue+Operations",
+        "?q=Enablement",
+        "?q=Business+Operations"
+    ]
+    for board in GETRO_BOARDS:
+        base_url = board["url"].replace("/jobs", "")
+        board_jobs = []
+        network_id = None
+        for qp in qps:
+            try:
+                page = fetch_url(f"{board['url']}{qp}")
+                if not network_id:
+                    network_id = extract_network_id(page)
+                board_jobs.extend(extract_next_data_jobs(page, board["name"], base_url))
+            except Exception:
+                break
+        if not board_jobs and network_id:
+            board_jobs.extend(query_getro_v2_api(network_id, board["name"], base_url))
+        print(f"{board['name']}: {len(board_jobs)} matches")
+        all_found.extend(board_jobs)
+    return all_found
+
+
+def scrape_html_board(name, url, base_domain):
+    collected = []
+    try:
+        page = fetch_url(url)
+        next_jobs = extract_next_data_jobs(page, name, base_domain)
+        if next_jobs:
+            print(f"{name}: {len(next_jobs)} matches")
+            return next_jobs
+        for href, inner in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S | re.I):
+            clean_title = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", inner))).strip()
+            if 6 <= len(clean_title) <= 130 and matches_role(clean_title):
+                full_url = href if href.startswith("http") else f"{base_domain}{href}"
+                collected.append({
+                    "title": clean_title,
+                    "company": "See Listing",
+                    "location": "Check Listing",
+                    "source": name,
+                    "url": full_url,
+                    "posted_date": None,
+                    "description": clean_title
+                })
+        print(f"{name}: {len(collected)} matches")
+    except Exception as e:
+        print(f"Error on {name}: {e}")
+    return collected
+
+
+if __name__ == "__main__":
+    seen_history = load_seen_jobs()
+    now_utc = datetime.utcnow()
+    now_central = datetime.now(ZoneInfo("America/Chicago"))
+    cutoff_dt = now_utc - timedelta(hours=48)
+
+    all_jobs = []
+    all_jobs.extend(scrape_getro_boards())
+    all_jobs.extend(scrape_html_board("a16z Jobs", "https://jobs.a16z.com/", "https://jobs.a16z.com"))
+    all_jobs.extend(scrape_html_board("Chief of Staff Network", "https://www.chiefofstaff.network/jobs", "https://www.chiefofstaff.network"))
+    all_jobs.extend(scrape_html_board("Chief of Staff Job", "https://www.chiefofstaffjob.com/", "https://www.chiefofstaffjob.com"))
+
+    if os.path.exists("browser_jobs.json"):
+        try:
+            with open("browser_jobs.json", "r", encoding="utf-8") as bf:
+                browser_items = json.load(bf)
+                print(f"Merged {len(browser_items)} browser-scraped jobs.")
+                all_jobs.extend(browser_items)
+        except Exception as e:
+            print(f"Browser jobs merge warning: {e}")
+
+    seen_urls = set()
+    unique_jobs = []
+    for job in all_jobs:
+        url = job["url"]
+        if url in seen_urls:
+            continue
+        seen_urls.add(url)
+        if url not in seen_history:
+            seen_history[url] = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
+        first_dt = datetime.strptime(seen_history[url], "%Y-%m-%dT%H:%M:%SZ")
+        job["first_seen"] = first_dt.strftime("%Y-%m-%d")
+        job["is_new"] = first_dt >= cutoff_dt
+        unique_jobs.append(job)
+
+    unique_jobs.sort(key=lambda x: (x.get("posted_date") or x["first_seen"]), reverse=True)
+    save_seen_jobs(seen_history)
+
+    sources = sorted(list(set(j["source"] for j in unique_jobs)))
+    source_options = "\n".join([f'<option value="{html.escape(s)}">{html.escape(s)}</option>' for s in sources])
+    new_count = sum(1 for j in unique_jobs if j.get("is_new"))
+    jobs_json = json.dumps(unique_jobs).replace("</script>", "<\\/script>")
+
+    with open("template.html", "r", encoding="utf-8") as f:
+        page_html = f.read()
+
+    page_html = (
+        page_html
+        .replace("__UPDATED_AT__", now_central.strftime("%Y-%m-%d %I:%M %p %Z"))
+        .replace("__TOTAL_JOBS__", str(len(unique_jobs)))
+        .replace("__SOURCE_COUNT__", str(len(sources)))
+        .replace("__SOURCE_OPTIONS__", source_options)
+        .replace("__NEW_COUNT__", str(new_count))
+        .replace("__JOBS_JSON__", jobs_json)
+    )
+
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(page_html)
+
+    print(f"Built index.html with {len(unique_jobs)} unique jobs.")
