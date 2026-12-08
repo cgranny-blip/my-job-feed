@@ -7,6 +7,8 @@ from zoneinfo import ZoneInfo
 import urllib.request
 import urllib.parse
 
+SCRAPER_VERSION = "2026-12-08 (25 Boards)"
+
 TITLE_KEYWORDS = [
     "marketing operations", "marketing ops", "gtm operations", "gtm ops",
     "revenue operations", "revops", "sales operations", "sales ops",
@@ -18,6 +20,7 @@ TITLE_KEYWORDS = [
 ]
 
 GETRO_BOARDS = [
+    # Original 14 Getro Boards
     {"name": "Battery Ventures", "url": "https://jobs.battery.com/jobs"},
     {"name": "Sequoia Capital", "url": "https://jobs.sequoiacap.com/jobs"},
     {"name": "General Catalyst", "url": "https://jobs.generalcatalyst.com/jobs"},
@@ -32,6 +35,7 @@ GETRO_BOARDS = [
     {"name": "Jobs in VC", "url": "https://jobsinvc.getro.com/jobs"},
     {"name": "Greylock Partners", "url": "https://jobs.greylock.com/jobs"},
     {"name": "Menlo Ventures", "url": "https://jobs.menloventures.com/jobs"},
+    # 8 Added VC / Growth Equity Boards
     {"name": "Sapphire Ventures", "url": "https://jobs.sapphireventures.com/jobs"},
     {"name": "Summit Partners", "url": "https://jobs.summitpartners.com/jobs"},
     {"name": "Bain Capital Ventures", "url": "https://jobs.baincapitalventures.com/jobs"},
@@ -282,13 +286,15 @@ if __name__ == "__main__":
     source_options = "\n".join([f'<option value="{html.escape(s)}">{html.escape(s)}</option>' for s in sources])
     new_count = sum(1 for j in unique_jobs if j.get("is_new"))
     jobs_json = json.dumps(unique_jobs).replace("</script>", "<\\/script>")
+    updated_stamp = f"{now_central.strftime('%Y-%m-%d %I:%M %p %Z')} | Scraper code last updated: {SCRAPER_VERSION}"
 
     with open("template.html", "r", encoding="utf-8") as f:
         page_html = f.read()
 
     page_html = (
         page_html
-        .replace("__UPDATED_AT__", now_central.strftime("%Y-%m-%d %I:%M %p %Z"))
+        .replace("__UPDATED_AT__", updated_stamp)
+        .replace("__SCRAPER_VERSION__", SCRAPER_VERSION)
         .replace("__TOTAL_JOBS__", str(len(unique_jobs)))
         .replace("__SOURCE_COUNT__", str(len(sources)))
         .replace("__SOURCE_OPTIONS__", source_options)
