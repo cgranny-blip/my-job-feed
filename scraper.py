@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 import urllib.request
 import urllib.parse
 
-SCRAPER_VERSION = "2026-12-08 (25 Boards)"
+SCRAPER_VERSION = "2026-12-10 (36 Boards)"
 
 TITLE_KEYWORDS = [
     "marketing operations", "marketing ops", "gtm operations", "gtm ops",
@@ -44,6 +44,18 @@ GETRO_BOARDS = [
     {"name": "GV (Google Ventures)", "url": "https://jobs.gv.com/jobs"},
     {"name": "NEA", "url": "https://careers.nea.com/jobs"},
     {"name": "Madrona Venture Group", "url": "https://jobs.madrona.com/jobs"},
+    # 11 New Getro VC / Growth Equity Boards (Added 2026-12-10)
+    {"name": "Scale Venture Partners", "url": "https://jobs.scalevp.com/jobs"},
+    {"name": "IVP", "url": "https://careers.ivp.com/jobs"},
+    {"name": "Redpoint Ventures", "url": "https://careers.redpoint.com/jobs"},
+    {"name": "First Round Capital", "url": "https://jobs.firstround.com/jobs"},
+    {"name": "Index Ventures", "url": "https://www.indexventures.com/startup-jobs"},
+    {"name": "Benchmark", "url": "https://jobs.benchmark.com/jobs"},
+    {"name": "Founders Fund", "url": "https://jobs.foundersfund.com/jobs"},
+    {"name": "ICONIQ Capital", "url": "https://jobs.iconiqcapital.com/jobs"},
+    {"name": "Felicis Ventures", "url": "https://jobs.felicis.com/jobs"},
+    {"name": "K1 Investment Management", "url": "https://jobs.k1.com/jobs"},
+    {"name": "PSG Equity", "url": "https://jobs.psgequity.com/jobs"},
 ]
 
 SEEN_FILE = "seen_jobs.json"
