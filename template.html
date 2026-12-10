@@ -1,229 +1,459 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Role Radar</title>
-<style>
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1e293b; margin: 0; padding: 24px; }
-  .container { max-width: 1180px; margin: 0 auto; }
-  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 1.6rem; color: #0f172a; }
-  .meta-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .meta { color: #64748b; font-size: 0.9rem; }
-  .sync-btn { background: #fff; border: 1px solid #cbd5e1; color: #334155; padding: 5px 10px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; }
-  .sync-btn:hover { background: #f1f5f9; }
-  .controls { background: #fff; padding: 16px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: grid; grid-template-columns: 1fr 1fr 165px 160px 175px 175px; gap: 10px; margin-bottom: 16px; }
-  input[type="text"], select { padding: 10px 11px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem; width: 100%; box-sizing: border-box; }
-  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
-  .pill { background: #e2e8f0; border: none; padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; cursor: pointer; color: #334155; font-weight: 500; }
-  .pill.active, .pill:hover { background: #0f172a; color: #fff; }
-  .pill.new-pill { background: #dcfce7; color: #166534; }
-  .pill.new-pill.active, .pill.new-pill:hover { background: #16a34a; color: #fff; }
-  .card { background: #fff; padding: 16px 20px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); margin-bottom: 10px; border-left: 4px solid #2563eb; transition: opacity 0.15s ease; }
-  .card.is-new { border-left-color: #16a34a; }
-  .card.is-reviewed { opacity: 0.62; border-left-color: #94a3b8; background: #f8fafc; }
-  .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .title-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .job-title { font-size: 1.08rem; font-weight: 600; color: #1d4ed8; text-decoration: none; }
-  .job-title:hover { text-decoration: underline; }
-  .new-badge { background: #16a34a; color: #fff; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-  .right-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
-  .badge { background: #eff6ff; color: #1e40af; padding: 3px 9px; border-radius: 5px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
-  .intake-btn { display: inline-flex; align-items: center; gap: 4px; font-size: 0.83rem; font-weight: 600; color: #166534; background: #dcfce7; padding: 4px 10px; border-radius: 6px; border: 1px solid #86efac; text-decoration: none; white-space: nowrap; }
-  .intake-btn:hover { background: #bbf7d0; }
-  .reviewed-label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.83rem; font-weight: 600; color: #475569; cursor: pointer; background: #f1f5f9; padding: 4px 9px; border-radius: 6px; border: 1px solid #cbd5e1; user-select: none; }
-  .reviewed-label.checked { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
-  .reviewed-label input { width: 15px; height: 15px; margin: 0; cursor: pointer; }
-  .sub { margin-top: 6px; font-size: 0.9rem; color: #475569; }
-  @media (max-width: 1050px) { .controls { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 600px) { .controls { grid-template-columns: 1fr; } }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Role Radar</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #1b365d;
+      --primary-hover: #122644;
+      --accent: #0ea5e9;
+      --new-bg: #dcfce7;
+      --new-text: #166534;
+      --reviewed-bg: #f1f5f9;
+      --reviewed-text: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.5rem 2rem;
+      border-bottom: 3px solid var(--accent);
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0.25rem 0 0;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+    .stats {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 1.5rem auto;
+      padding: 0 1.5rem;
+    }
+    .controls {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr auto;
+      gap: 0.75rem;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    @media (max-width: 960px) {
+      .controls { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 560px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    input[type="text"], select {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-sm {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.8rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      transition: opacity 0.15s;
+    }
+    .card.is-reviewed {
+      opacity: 0.62;
+      background: #f8fafc;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .badges {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-new {
+      background: var(--new-bg);
+      color: var(--new-text);
+    }
+    .badge-source {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .badge-reviewed {
+      background: var(--reviewed-bg);
+      color: var(--reviewed-text);
+    }
+    .job-title {
+      margin: 0.25rem 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .job-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+    .job-title a:hover { text-decoration: underline; }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+    }
+    .meta strong { color: var(--text); }
+    .desc {
+      font-size: 0.84rem;
+      color: #334155;
+      margin-bottom: 0.9rem;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--border);
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 1rem;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+    }
+  </style>
 </head>
 <body>
-<div class="container">
   <header>
-    <h1>Role Radar</h1>
-    <div class="meta-wrap">
-      <div class="meta">Updated: __UPDATED_AT__ &bull; Showing <span id="count">0</span> of __TOTAL_JOBS__ roles (<span id="reviewedCount">0</span> reviewed)</div>
-      <button class="sync-btn" onclick="exportReviewed()">Backup Reviewed</button>
-      <button class="sync-btn" onclick="importReviewed()">Restore</button>
+    <div class="header-inner">
+      <div>
+        <h1>Role Radar</h1>
+        <p class="subtitle">Last updated: __UPDATED_AT__</p>
+      </div>
+      <div class="stats">
+        <div class="stat-pill">Total Roles: __TOTAL_JOBS__</div>
+        <div class="stat-pill">New (48h): __NEW_COUNT__</div>
+        <div class="stat-pill">Boards: __SOURCE_COUNT__</div>
+      </div>
     </div>
   </header>
 
-  <div class="controls">
-    <input type="text" id="titleFilter" placeholder="Filter by Title (e.g. Marketing, Chief of Staff)...">
-    <input type="text" id="descFilter" placeholder="Search company or location...">
-    <select id="statusFilter">
-      <option value="unreviewed" selected>Unreviewed Only</option>
-      <option value="all">All Roles</option>
-      <option value="reviewed">Reviewed Only</option>
-    </select>
-    <select id="sourceFilter">
-      <option value="all">All Boards (__SOURCE_COUNT__)</option>
-      __SOURCE_OPTIONS__
-    </select>
-    <select id="locFilter">
-      <option value="remote_or_unlisted" selected>Remote + Unlisted</option>
-      <option value="remote_only">Strict Remote Only</option>
-      <option value="all">All Locations</option>
-    </select>
-    <select id="sortFilter">
-      <option value="posted_desc" selected>Sort: Newest Posted</option>
-      <option value="seen_desc">Sort: First Seen</option>
-      <option value="company_asc">Sort: Company (A-Z)</option>
-    </select>
-  </div>
+  <main class="container">
+    <section class="controls">
+      <input type="text" id="searchInput" placeholder="Search title, company, location, or keywords..." />
+      <select id="sourceFilter">
+        <option value="">All Boards</option>
+        __SOURCE_OPTIONS__
+      </select>
+      <select id="trackFilter">
+        <option value="">All Role Tracks</option>
+        <option value="mktg">Marketing Ops / MarTech</option>
+        <option value="gtm">GTM / RevOps / Sales Ops</option>
+        <option value="cos">Chief of Staff / BizOps</option>
+        <option value="enablement">Enablement</option>
+      </select>
+      <select id="statusFilter">
+        <option value="unreviewed">Hide Reviewed</option>
+        <option value="all">Show All</option>
+        <option value="new">New Only (48h)</option>
+        <option value="reviewed">Reviewed Only</option>
+      </select>
+      <label class="checkbox-label">
+        <input type="checkbox" id="remoteOnly" />
+        Remote Only
+      </label>
+    </section>
 
-  <div class="pills">
-    <button class="pill active" onclick="quickFilter('', false, this)">All Matched</button>
-    <button class="pill new-pill" onclick="quickFilter('', true, this)">New Today (__NEW_COUNT__)</button>
-    <button class="pill" onclick="quickFilter('Marketing', false, this)">Marketing Ops</button>
-    <button class="pill" onclick="quickFilter('Chief of Staff', false, this)">Chief of Staff</button>
-    <button class="pill" onclick="quickFilter('GTM', false, this)">GTM / RevOps</button>
-    <button class="pill" onclick="quickFilter('Enablement', false, this)">Enablement</button>
-    <button class="pill" onclick="quickFilter('Business Operations', false, this)">BizOps</button>
-    <button class="pill" onclick="quickFilter('Director', false, this)">Director+</button>
-  </div>
-
-  <div id="results"></div>
-</div>
-
-<script>
-const JOBS = __JOBS_JSON__;
-const STORAGE_KEY = "carly_applied_jobs_v1";
-const FORM_BASE = "https://docs.google.com/forms/d/e/1FAIpQLSflMmNbbTaszETFh8SfoOvSF8AZ4-PJ3avKGiPM3w87hnB-ZQ/viewform?usp=pp_url&entry.860652391=" + encodeURIComponent("Wishlist / Drafting");
-let onlyNewMode = false;
-
-function buildIntakeUrl(job) {
-  const company = encodeURIComponent(job.company || "");
-  const title = encodeURIComponent(job.title || "");
-  const url = encodeURIComponent(job.url || "");
-  return `${FORM_BASE}&entry.1285856423=${company}&entry.1335979947=${title}&entry.497518012=${url}`;
-}
-
-function getReviewedSet() {
-  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }
-  catch (e) { return new Set(); }
-}
-
-function toggleReviewed(url) {
-  const reviewed = getReviewedSet();
-  reviewed.has(url) ? reviewed.delete(url) : reviewed.add(url);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([...reviewed]));
-  render();
-}
-
-function exportReviewed() {
-  prompt("Copy this backup code to paste on another browser/device:", localStorage.getItem(STORAGE_KEY) || "[]");
-}
-
-function importReviewed() {
-  const raw = prompt("Paste your reviewed jobs backup code:");
-  if (!raw) return;
-  try {
-    const arr = JSON.parse(raw);
-    if (Array.isArray(arr)) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
-      render();
-      alert("Restored " + arr.length + " reviewed roles.");
-    }
-  } catch (e) { alert("Invalid backup format."); }
-}
-
-function quickFilter(term, isNewOnly, btn) {
-  document.getElementById('titleFilter').value = term;
-  onlyNewMode = isNewOnly;
-  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  render();
-}
-
-function escapeAttr(str) {
-  return str.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
-function render() {
-  const tQuery = document.getElementById('titleFilter').value.toLowerCase().trim();
-  const dQuery = document.getElementById('descFilter').value.toLowerCase().trim();
-  const statusMode = document.getElementById('statusFilter').value;
-  const srcMode = document.getElementById('sourceFilter').value;
-  const locMode = document.getElementById('locFilter').value;
-  const sortMode = document.getElementById('sortFilter').value;
-  const reviewedSet = getReviewedSet();
-
-  document.getElementById('reviewedCount').textContent = reviewedSet.size;
-
-  const filtered = JOBS.filter(job => {
-    const isReviewed = reviewedSet.has(job.url);
-    if (statusMode === 'unreviewed' && isReviewed) return false;
-    if (statusMode === 'reviewed' && !isReviewed) return false;
-    if (onlyNewMode && !job.is_new) return false;
-    if (tQuery && !job.title.toLowerCase().includes(tQuery)) return false;
-    if (dQuery && !(job.title + ' ' + job.company + ' ' + job.location + ' ' + job.source).toLowerCase().includes(dQuery)) return false;
-    if (srcMode !== 'all' && job.source !== srcMode) return false;
-
-    const locLower = (job.location || '').toLowerCase();
-    if (locMode === 'remote_only') {
-      if (!locLower.includes('remote') && !job.title.toLowerCase().includes('remote')) return false;
-    } else if (locMode === 'remote_or_unlisted') {
-      const isUnlisted = locLower.includes('check listing') || locLower.includes('not listed');
-      const isRemote = locLower.includes('remote') || job.title.toLowerCase().includes('remote');
-      if (!isRemote && !isUnlisted) return false;
-    }
-    return true;
-  });
-
-  filtered.sort((a, b) => {
-    if (sortMode === 'posted_desc') {
-      const da = a.posted_date || a.first_seen || '0000-00-00';
-      const db = b.posted_date || b.first_seen || '0000-00-00';
-      return db !== da ? db.localeCompare(da) : a.company.localeCompare(b.company);
-    } else if (sortMode === 'seen_desc') {
-      return b.first_seen !== a.first_seen ? b.first_seen.localeCompare(a.first_seen) : a.company.localeCompare(b.company);
-    }
-    return a.company.localeCompare(b.company);
-  });
-
-  document.getElementById('count').textContent = filtered.length;
-  const container = document.getElementById('results');
-
-  if (filtered.length === 0) {
-    container.innerHTML = '<div class="card">No matching roles found for this filter combination.</div>';
-    return;
-  }
-
-  container.innerHTML = filtered.map(j => {
-    const isReviewed = reviewedSet.has(j.url);
-    const cardClass = `card ${j.is_new ? 'is-new' : ''} ${isReviewed ? 'is-reviewed' : ''}`;
-    const encodedUrl = encodeURIComponent(j.url);
-    const intakeUrl = buildIntakeUrl(j);
-    const dateLabel = j.posted_date ? `Posted: ${j.posted_date}` : `First seen: ${j.first_seen}`;
-    return `
-      <div class="${cardClass}">
-        <div class="card-top">
-          <div class="title-wrap">
-            ${j.is_new ? '<span class="new-badge">New</span>' : ''}
-            <a class="job-title" href="${escapeAttr(j.url)}" target="_blank" rel="noopener">${j.title}</a>
-          </div>
-          <div class="right-controls">
-            <a class="intake-btn" href="${escapeAttr(intakeUrl)}" target="_blank" rel="noopener" title="Send role details to your Google Form">+ Intake</a>
-            <label class="reviewed-label ${isReviewed ? 'checked' : ''}">
-              <input type="checkbox" ${isReviewed ? 'checked' : ''} onchange="toggleReviewed(decodeURIComponent('${encodedUrl}'))">
-              Reviewed
-            </label>
-            <span class="badge">${j.source}</span>
-          </div>
-        </div>
-        <div class="sub"><strong>${j.company}</strong> &bull; ${j.location} &bull; ${dateLabel}</div>
+    <div class="toolbar">
+      <div id="resultCount">Showing 0 roles</div>
+      <div class="toolbar-actions">
+        <a class="btn btn-outline btn-sm" href="https://docs.google.com/forms/d/e/1FAIpQLSflMmNbbTaszETFh8SfoOvSF8AZ4-PJ3avKGiPM3w87hnB-ZQ/viewform?usp=pp_url&entry.860652391=Wishlist+%2F+Drafting" target="_blank" rel="noopener">+ Blank Form (Wishlist)</a>
+        <button class="btn btn-outline btn-sm" id="exportBtn" type="button">Export Reviewed</button>
+        <button class="btn btn-outline btn-sm" id="importBtn" type="button">Import Reviewed</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" />
       </div>
-    `;
-  }).join('');
-}
+    </div>
 
-['titleFilter', 'descFilter'].forEach(id => document.getElementById(id).addEventListener('input', render));
-['statusFilter', 'sourceFilter', 'locFilter', 'sortFilter'].forEach(id => document.getElementById(id).addEventListener('change', render));
-render();
-</script>
+    <section class="grid" id="jobsGrid"></section>
+  </main>
+
+  <script>
+    const JOBS = __JOBS_JSON__;
+    const FORM_BASE = "https://docs.google.com/forms/d/e/1FAIpQLSflMmNbbTaszETFh8SfoOvSF8AZ4-PJ3avKGiPM3w87hnB-ZQ/viewform?usp=pp_url";
+    const STORAGE_KEY = "role_radar_reviewed_v1";
+
+    let reviewedSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+
+    function saveReviewed() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...reviewedSet]));
+    }
+
+    function buildPrefillUrl(job) {
+      const descSnippet = (job.description || "").slice(0, 1400);
+      const params = new URLSearchParams({
+        "entry.860652391": "Wishlist / Drafting",
+        "entry.1285856423": job.company || "",
+        "entry.1335979947": job.title || "",
+        "entry.497518012": job.url || "",
+        "entry.1358928072": descSnippet
+      });
+      return `${FORM_BASE}&${params.toString()}`;
+    }
+
+    function matchesTrack(title, track) {
+      if (!track) return true;
+      const t = (title || "").toLowerCase();
+      if (track === "mktg") return /marketing|martech/.test(t);
+      if (track === "gtm") return /gtm|go-to-market|go to market|revenue|revops|sales ops|sales operations|commercial|growth/.test(t);
+      if (track === "cos") return /chief of staff|business operations|bizops|strategy/.test(t);
+      if (track === "enablement") return /enablement/.test(t);
+      return true;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function render() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const src = document.getElementById("sourceFilter").value;
+      const track = document.getElementById("trackFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const remoteOnly = document.getElementById("remoteOnly").checked;
+
+      const filtered = JOBS.filter(job => {
+        const isRev = reviewedSet.has(job.url);
+        if (status === "unreviewed" && isRev) return false;
+        if (status === "reviewed" && !isRev) return false;
+        if (status === "new" && !job.is_new) return false;
+        if (src && job.source !== src) return false;
+        if (!matchesTrack(job.title, track)) return false;
+        if (remoteOnly && !/remote/i.test(job.location || "")) return false;
+        if (q) {
+          const hay = `${job.title} ${job.company} ${job.location} ${job.source} ${job.description}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("resultCount").textContent = `Showing ${filtered.length} of ${JOBS.length} roles`;
+
+      const grid = document.getElementById("jobsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state">No roles match your current filters.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(job => {
+        const isRev = reviewedSet.has(job.url);
+        const dateLabel = job.posted_date ? `Posted ${escapeHtml(job.posted_date)}` : `Found ${escapeHtml(job.first_seen)}`;
+        return `
+          <article class="card ${isRev ? "is-reviewed" : ""}">
+            <div>
+              <div class="card-top">
+                <div class="badges">
+                  ${job.is_new ? '<span class="badge badge-new">New</span>' : ""}
+                  <span class="badge badge-source">${escapeHtml(job.source)}</span>
+                  ${isRev ? '<span class="badge badge-reviewed">Reviewed</span>' : ""}
+                </div>
+              </div>
+              <h2 class="job-title">
+                <a href="${escapeHtml(job.url)}" target="_blank" rel="noopener">${escapeHtml(job.title)}</a>
+              </h2>
+              <div class="meta">
+                <strong>${escapeHtml(job.company)}</strong> &bull; ${escapeHtml(job.location)} &bull; ${dateLabel}
+              </div>
+              <div class="desc">${escapeHtml(job.description)}</div>
+            </div>
+            <div class="card-actions">
+              <a class="btn btn-primary btn-sm" href="${escapeHtml(buildPrefillUrl(job))}" target="_blank" rel="noopener">Log to Tracker</a>
+              <a class="btn btn-outline btn-sm" href="${escapeHtml(job.url)}" target="_blank" rel="noopener">Open Role</a>
+              <button class="btn btn-outline btn-sm" type="button" onclick="toggleReviewed('${encodeURIComponent(job.url)}')">
+                ${isRev ? "Undo Reviewed" : "Mark Reviewed"}
+              </button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function toggleReviewed(encodedUrl) {
+      const url = decodeURIComponent(encodedUrl);
+      if (reviewedSet.has(url)) {
+        reviewedSet.delete(url);
+      } else {
+        reviewedSet.add(url);
+      }
+      saveReviewed();
+      render();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", render);
+    document.getElementById("sourceFilter").addEventListener("change", render);
+    document.getElementById("trackFilter").addEventListener("change", render);
+    document.getElementById("statusFilter").addEventListener("change", render);
+    document.getElementById("remoteOnly").addEventListener("change", render);
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify([...reviewedSet], null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "role-radar-reviewed.json";
+      a.click();
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const arr = JSON.parse(reader.result);
+          if (Array.isArray(arr)) {
+            arr.forEach(u => reviewedSet.add(u));
+            saveReviewed();
+            render();
+          }
+        } catch (err) {
+          alert("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    render();
+  </script>
 </body>
 </html>
